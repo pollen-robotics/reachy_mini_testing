@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reachy Mini Debug & CI Toolbox</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>Reachy Mini Debug & CI Toolbox</h1>
+        <div id="connection-status" class="status-indicator">
+            <span class="dot"></span>
+            <span class="text">Checking...</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Status Panel -->
+        <section class="panel" id="status-panel">
+            <h2>Robot Status</h2>
+            <div class="panel-content">
+                <div class="status-grid" id="status-grid">
+                    <div class="status-item">
+                        <label>Roll</label>
+                        <span id="status-roll">--</span>
+                    </div>
+                    <div class="status-item">
+                        <label>Pitch</label>
+                        <span id="status-pitch">--</span>
+                    </div>
+                    <div class="status-item">
+                        <label>Yaw</label>
+                        <span id="status-yaw">--</span>
+                    </div>
+                </div>
+                <button onclick="refreshStatus()" class="btn btn-secondary">Refresh Status</button>
+            </div>
+        </section>
+
+        <!-- Motor Status Panel -->
+        <section class="panel" id="motor-panel">
+            <h2>Motor Status</h2>
+            <div class="panel-content">
+                <div class="motor-grid" id="motor-grid">
+                    <!-- Motors will be populated by JS -->
+                </div>
+                <button onclick="refreshMotorStatus()" class="btn btn-secondary">Refresh Motors</button>
+            </div>
+        </section>
+
+        <!-- Movement Control Panel -->
+        <section class="panel" id="movement-panel">
+            <h2>Movement Control</h2>
+            <div class="panel-content">
+                <div class="control-group">
+                    <h3>Head Position</h3>
+                    <div class="slider-group">
+                        <label>Roll: <span id="roll-value">0</span>&deg;</label>
+                        <input type="range" id="roll-slider" min="-30" max="30" value="0" oninput="updateSliderValue('roll')">
+                    </div>
+                    <div class="slider-group">
+                        <label>Pitch: <span id="pitch-value">0</span>&deg;</label>
+                        <input type="range" id="pitch-slider" min="-30" max="30" value="0" oninput="updateSliderValue('pitch')">
+                    </div>
+                    <div class="slider-group">
+                        <label>Yaw: <span id="yaw-value">0</span>&deg;</label>
+                        <input type="range" id="yaw-slider" min="-45" max="45" value="0" oninput="updateSliderValue('yaw')">
+                    </div>
+                    <div class="slider-group">
+                        <label>Duration: <span id="duration-value">1.0</span>s</label>
+                        <input type="range" id="duration-slider" min="0.5" max="3" step="0.1" value="1.0" oninput="updateSliderValue('duration')">
+                    </div>
+                    <button onclick="moveHead()" class="btn btn-primary">Move Head</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>Antennas</h3>
+                    <div class="slider-group">
+                        <label>Right: <span id="antenna-right-value">0</span>&deg;</label>
+                        <input type="range" id="antenna-right-slider" min="-45" max="45" value="0" oninput="updateSliderValue('antenna-right')">
+                    </div>
+                    <div class="slider-group">
+                        <label>Left: <span id="antenna-left-value">0</span>&deg;</label>
+                        <input type="range" id="antenna-left-slider" min="-45" max="45" value="0" oninput="updateSliderValue('antenna-left')">
+                    </div>
+                    <button onclick="moveAntennas()" class="btn btn-primary">Move Antennas</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>Quick Actions</h3>
+                    <div class="button-row">
+                        <button onclick="goToZero()" class="btn btn-secondary">Go to Zero</button>
+                        <button onclick="wakeUp()" class="btn btn-success">Wake Up</button>
+                        <button onclick="goToSleep()" class="btn btn-warning">Go to Sleep</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Camera Panel -->
+        <section class="panel" id="camera-panel">
+            <h2>Camera</h2>
+            <div class="panel-content">
+                <div class="camera-view">
+                    <img id="camera-stream" src="/api/camera/stream" alt="Camera Stream" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22640%22 height=%22480%22><rect fill=%22%23333%22 width=%22100%%22 height=%22100%%22/><text fill=%22%23888%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22>No Camera</text></svg>'">
+                </div>
+                <div class="button-row">
+                    <button onclick="captureImage()" class="btn btn-primary">Capture Image</button>
+                    <button onclick="refreshCaptures()" class="btn btn-secondary">Refresh List</button>
+                </div>
+                <div class="file-list" id="captures-list">
+                    <!-- Captures will be listed here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Audio Panel -->
+        <section class="panel" id="audio-panel">
+            <h2>Audio Recording</h2>
+            <div class="panel-content">
+                <div class="recording-controls">
+                    <button id="record-btn" onclick="toggleRecording()" class="btn btn-record">
+                        <span class="record-icon"></span>
+                        <span class="record-text">Start Recording</span>
+                    </button>
+                    <span id="recording-status"></span>
+                </div>
+                <div class="button-row">
+                    <button onclick="refreshRecordings()" class="btn btn-secondary">Refresh List</button>
+                </div>
+                <div class="file-list" id="recordings-list">
+                    <!-- Recordings will be listed here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Rotation Validation Test Panel -->
+        <section class="panel" id="test-panel">
+            <h2>Rotation Validation Test</h2>
+            <div class="panel-content">
+                <p class="panel-description">
+                    This test validates head rotation by:
+                    <ol>
+                        <li>Going to zero position and capturing an image</li>
+                        <li>Rolling the head by a specified angle</li>
+                        <li>Capturing another image and computing the rotation</li>
+                        <li>Comparing expected vs actual rotation</li>
+                    </ol>
+                </p>
+                <div class="control-group">
+                    <div class="slider-group">
+                        <label>Roll Angle: <span id="test-roll-value">30</span>&deg;</label>
+                        <input type="range" id="test-roll-slider" min="10" max="45" value="30" oninput="updateSliderValue('test-roll')">
+                    </div>
+                    <div class="slider-group">
+                        <label>Duration: <span id="test-duration-value">2.0</span>s</label>
+                        <input type="range" id="test-duration-slider" min="1" max="4" step="0.5" value="2.0" oninput="updateSliderValue('test-duration')">
+                    </div>
+                </div>
+                <button onclick="runRotationTest()" class="btn btn-primary btn-large" id="run-test-btn">Run Rotation Test</button>
+
+                <div id="test-results" class="test-results hidden">
+                    <h3>Test Results</h3>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <label>Status</label>
+                            <span id="result-status" class="result-value">--</span>
+                        </div>
+                        <div class="result-item">
+                            <label>Expected Rotation</label>
+                            <span id="result-expected">--</span>
+                        </div>
+                        <div class="result-item">
+                            <label>Computed Rotation</label>
+                            <span id="result-computed">--</span>
+                        </div>
+                        <div class="result-item">
+                            <label>Error</label>
+                            <span id="result-error">--</span>
+                        </div>
+                        <div class="result-item">
+                            <label>Matches Found</label>
+                            <span id="result-matches">--</span>
+                        </div>
+                    </div>
+                    <div class="test-images">
+                        <div class="test-image">
+                            <h4>Zero Position</h4>
+                            <img id="test-image-zero" src="" alt="Zero position">
+                        </div>
+                        <div class="test-image">
+                            <h4>Rolled Position</h4>
+                            <img id="test-image-rolled" src="" alt="Rolled position">
+                        </div>
+                    </div>
+                    <div id="test-steps" class="test-steps">
+                        <!-- Steps will be listed here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Reachy Mini Toolbox v0.1.0</p>
+    </footer>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/static/main.js"></script>
+</body>
+</html>
